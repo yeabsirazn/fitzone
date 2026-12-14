@@ -1,10 +1,19 @@
 
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
-import { getStoredSettings } from '../utils/storage.js';
+import { useEffect, useState } from 'react';
+import { settingsService } from '../services/dataService';
 
 function Footer() {
-  const [settings] = useState(() => getStoredSettings());
+  const [settings, setSettings] = useState({
+    gymName: 'FitZone', phone: '', email: '', address: '', hours: '',
+  });
+  useEffect(() => {
+    let active = true;
+    settingsService.get()
+      .then((payload) => active && setSettings(payload.data))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const gymName = String(settings.gymName || 'FitZone');
   const splitAt = gymName.length > 3 ? 3 : gymName.length;
 

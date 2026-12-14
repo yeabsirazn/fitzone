@@ -11,7 +11,7 @@ function PricingCard({ plan }) {
 
       <h3>{plan.name}</h3>
       <p className="price">
-        <span className="price-amount">${plan.price}</span>
+        <span className="price-amount">{plan.price} ETB</span>
         <span className="price-period">/month</span>
       </p>
 

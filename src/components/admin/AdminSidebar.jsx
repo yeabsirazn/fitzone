@@ -1,11 +1,11 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { setAdminLoggedIn } from '../../utils/storage';
+import { authService } from '../../services/authService';
 
 function AdminSidebar({ isOpen, closeMenu }) {
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    setAdminLoggedIn(false);
+  const handleLogout = async () => {
+    await authService.logout().catch(() => {});
     navigate('/admin/login');
   };
 

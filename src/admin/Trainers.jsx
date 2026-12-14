@@ -1,10 +1,17 @@
 
-import { useState } from 'react';
-import { getStoredTrainers, setStoredTrainers } from '../utils/storage';
+import { useEffect, useState } from 'react';
+import { trainerService } from '../services/dataService';
 import Modal from '../components/admin/Modal';
 
 function Trainers() {
-  const [trainers, setTrainers] = useState(() => getStoredTrainers());
+  const [trainers, setTrainers] = useState([]);
+  useEffect(() => {
+    let active = true;
+    trainerService.list()
+      .then((payload) => active && setTrainers(payload.data.map((item) => ({ ...item, name: item.fullName, description: item.description }))))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTrainer, setEditingTrainer] = useState(null);
   const [formData, setFormData] = useState({
@@ -35,18 +42,16 @@ function Trainers() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this trainer?')) {
-      const updated = trainers.filter((trainer) => trainer.id !== id);
-      if (!setStoredTrainers(updated)) {
-        setMessage('Unable to save changes. Check browser storage permissions.');
-        return;
-      }
-      setTrainers(updated);
+      try {
+        await trainerService.archive(id);
+        setTrainers((current) => current.filter((trainer) => trainer.id !== id));
+      } catch (error) { setMessage(error.message); }
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const trimmed = {
       ...formData,
@@ -63,27 +68,29 @@ function Trainers() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    let updated;
-
-    if (editingTrainer) {
-      updated = trainers.map((trainer) =>
-        trainer.id === editingTrainer.id
-          ? { ...trimmed, id: trainer.id }
-          : trainer
-      );
-    } else {
-      updated = [...trainers, { ...trimmed, id: crypto.randomUUID() }];
+    const body = {
+      fullName: trimmed.name,
+      specialty: trimmed.specialty,
+      experience: trimmed.experience,
+      description: trimmed.description,
+      image: trimmed.image,
+    };
+    try {
+      let payload;
+      if (editingTrainer) {
+        payload = await trainerService.update(editingTrainer.id, body);
+        setTrainers((current) => current.map((trainer) => trainer.id === editingTrainer.id
+          ? { ...payload.data, name: payload.data.fullName, description: payload.data.description }
+          : trainer));
+      } else {
+        payload = await trainerService.create(body);
+        setTrainers((current) => [{ ...payload.data, name: payload.data.fullName }, ...current]);
+      }
+      setIsModalOpen(false);
+      setMessage(editingTrainer ? 'Trainer updated successfully.' : 'Trainer added successfully.');
+    } catch (error) {
+      setMessage(error.message);
     }
-
-    setTrainers(updated);
-    setStoredTrainers(updated);
-    setIsModalOpen(false);
-
-    setMessage(
-      editingTrainer
-        ? 'Trainer updated successfully.'
-        : 'Trainer added successfully.'
-    );
 
     setTimeout(() => setMessage(''), 3000);
   };

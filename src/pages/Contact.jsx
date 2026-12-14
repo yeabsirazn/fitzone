@@ -1,10 +1,7 @@
 
 import { useState } from 'react';
-import {
-  getStoredMessages,
-  setStoredMessages,
-  getStoredSettings,
-} from '../utils/storage.js';
+import { useEffect } from 'react';
+import { messageService, settingsService } from '../services/dataService';
 
 // Starting (empty) values for the form
 const emptyForm = {
@@ -20,7 +17,21 @@ function Contact() {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [settings] = useState(() => getStoredSettings());
+  const [settings, setSettings] = useState({
+    gymName: 'FitZone',
+    phone: '',
+    email: '',
+    address: '',
+    hours: '',
+  });
+
+  useEffect(() => {
+    let active = true;
+    settingsService.get()
+      .then((payload) => active && setSettings(payload.data))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Runs every time the user types in any input
   const handleChange = (e) => {
@@ -57,7 +68,7 @@ function Contact() {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
 
@@ -68,29 +79,21 @@ function Contact() {
     // If there are no errors, save the message and clear the form
     if (Object.keys(newErrors).length === 0) {
       setSubmitting(true);
-      const messages = getStoredMessages();
-
-      const newMessage = {
-        id: Date.now(),
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        phone: formData.phone.trim(),
-        message: formData.message.trim(),
-        date: new Date().toISOString(),
-        status: 'Unread',
-      };
-
-      const saved = setStoredMessages([newMessage, ...messages]);
-      setSubmitting(false);
-
-      if (!saved) {
-        setSubmitError('Unable to save your message. Please check browser storage and try again.');
-        return;
+      try {
+        await messageService.submit({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          message: formData.message.trim(),
+        });
+        setSubmitted(true);
+        setFormData({ ...emptyForm });
+        setErrors({});
+      } catch (submitError) {
+        setSubmitError(submitError.message || 'Unable to save your message.');
+      } finally {
+        setSubmitting(false);
       }
-
-      setSubmitted(true);
-      setFormData({ ...emptyForm });
-      setErrors({});
     }
   };
 

@@ -1,8 +1,25 @@
+import { useEffect, useState } from 'react'
 import SectionTitle from '../components/SectionTitle.jsx'
 import PricingCard from '../components/PricingCard.jsx'
-import { pricingPlans } from '../data/data.js'
+import { membershipPlanService } from '../services/dataService'
 
 function Pricing() {
+  const [pricingPlans, setPricingPlans] = useState([])
+
+  useEffect(() => {
+    let active = true
+    membershipPlanService.list()
+      .then((payload) => active && setPricingPlans(payload.data.map((plan) => ({
+        id: plan.id,
+        name: plan.name,
+        price: Number(plan.price),
+        features: Array.isArray(plan.benefits) ? plan.benefits : [],
+        buttonText: `Choose ${plan.name}`,
+        popular: plan.name === 'Standard',
+      }))))
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
   return (
     <>
       <section className="page-header">

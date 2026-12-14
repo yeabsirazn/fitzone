@@ -1,7 +1,7 @@
 # FitZone
 
-FitZone is a responsive React and Vite fitness website with public pages and a
-browser-local administration dashboard.
+FitZone is a React and Vite fitness website with a separate Express and PostgreSQL
+backend. Public content and administration use versioned REST APIs.
 
 ## Technology
 
@@ -9,26 +9,49 @@ browser-local administration dashboard.
 - Vite 8
 - React Router 7
 - JavaScript
+- Express 5
+- PostgreSQL
+- Prisma ORM
+- HttpOnly cookie authentication
 - Plain CSS
 
 ## Install
 
 ```bash
 npm install
-```
-
-## Develop
-
-```bash
 npm run dev
 ```
 
-## Production
+Create `.env` in the project root if you need a custom API URL:
 
-```bash
+```text
+VITE_API_URL=http://localhost:5000/api/v1
+```
+
+## Backend
+
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Configure `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`,
+`ADMIN_PASSWORD`, and `FRONTEND_ORIGIN` in `backend/.env`.
+
+API: `http://localhost:5000/api/v1`
+
+## Test and production build
+
+```powershell
 npm run lint
 npm run build
-npm run preview
+cd backend
+npm test
 ```
 
 ## Public pages
@@ -40,31 +63,17 @@ npm run preview
 - `/about` - Gym information and values
 - `/contact` - Validated contact form
 
-## Admin demo
+## Admin
 
 - Login: `/admin/login`
-- Email: `admin@fitzone.com`
-- Password: `admin123`
+- Login credentials are created through `backend/prisma/seed.js` from environment variables.
+- React route protection is not a security boundary. Protected API routes enforce authentication and role authorization.
 
-The login is a hardcoded demo convenience only. The login flag and all application
-data are stored in browser `localStorage`; route protection in this app is not
-backend authorization. Do not use this demo as production authentication or to
-protect sensitive data.
+## Storage
 
-The dashboard provides program, trainer, member, message, and gym settings
-management. CRUD changes persist in the current browser.
-
-## Storage and security limitations
-
-- Data is stored under `fitzone_*` keys in `localStorage`.
-- Data is not synchronized between devices or browsers.
-- Clearing browser storage resets the demo data.
-- Malformed JSON is handled safely and falls back to defaults.
-- There is no server-side database, encryption, password hashing, user
-  authorization, email delivery, or payment processing.
-- A production deployment requires a backend with secure authentication,
-  authorization, server validation, database storage, audit logging, and
-  encrypted secrets.
+Application data is stored in PostgreSQL through Prisma. The frontend API client
+uses credentialed HTTP requests and does not store authentication tokens in
+localStorage.
 
 ## Project structure
 
@@ -72,7 +81,9 @@ management. CRUD changes persist in the current browser.
 - `src/admin` - Admin pages
 - `src/components` - Public and admin reusable components
 - `src/data` - Default website content
-- `src/utils/storage.js` - localStorage access and demo data helpers
+- `src/services` - REST API client and service modules
+- `backend` - Express API and Prisma database
+- `docs` - Architecture and integration documentation
 - `public/images` - Gym, program, and trainer images
 
 ## Deployment

@@ -1,10 +1,17 @@
 
-import { useState } from 'react';
-import { getStoredPrograms, setStoredPrograms } from '../utils/storage';
+import { useEffect, useState } from 'react';
+import { programService } from '../services/dataService';
 import Modal from '../components/admin/Modal';
 
 function Programs() {
-  const [programs, setPrograms] = useState(() => getStoredPrograms());
+  const [programs, setPrograms] = useState([]);
+  useEffect(() => {
+    let active = true;
+    programService.list()
+      .then((payload) => active && setPrograms(payload.data))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProgram, setEditingProgram] = useState(null);
   const [formData, setFormData] = useState({
@@ -37,18 +44,16 @@ function Programs() {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this program?')) {
-      const updated = programs.filter((program) => program.id !== id);
-      if (!setStoredPrograms(updated)) {
-        setMessage('Unable to save changes. Check browser storage permissions.');
-        return;
-      }
-      setPrograms(updated);
+      try {
+        await programService.archive(id);
+        setPrograms((current) => current.filter((program) => program.id !== id));
+      } catch (error) { setMessage(error.message); }
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const trimmed = {
       ...formData,
@@ -66,27 +71,21 @@ function Programs() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    let updated;
-
-    if (editingProgram) {
-      updated = programs.map((program) =>
-        program.id === editingProgram.id
-          ? { ...trimmed, id: program.id }
-          : program
-      );
-    } else {
-      updated = [...programs, { ...trimmed, id: crypto.randomUUID() }];
+    try {
+      let payload;
+      if (editingProgram) {
+        payload = await programService.update(editingProgram.id, trimmed);
+        setPrograms((current) => current.map((program) =>
+          program.id === editingProgram.id ? payload.data : program));
+      } else {
+        payload = await programService.create(trimmed);
+        setPrograms((current) => [payload.data, ...current]);
+      }
+      setIsModalOpen(false);
+      setMessage(editingProgram ? 'Program updated successfully.' : 'Program added successfully.');
+    } catch (error) {
+      setMessage(error.message);
     }
-
-    setPrograms(updated);
-    setStoredPrograms(updated);
-    setIsModalOpen(false);
-
-    setMessage(
-      editingProgram
-        ? 'Program updated successfully.'
-        : 'Program added successfully.'
-    );
 
     setTimeout(() => setMessage(''), 3000);
   };

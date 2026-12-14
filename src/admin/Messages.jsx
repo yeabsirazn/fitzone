@@ -1,47 +1,53 @@
 
-import { useState } from 'react';
-import { getStoredMessages, setStoredMessages } from '../utils/storage';
+import { useEffect, useState } from 'react';
+import { messageService } from '../services/dataService';
 import Modal from '../components/admin/Modal';
 
 function Messages() {
-  const [messages, setMessages] = useState(() => getStoredMessages());
+  const [messages, setMessages] = useState([]);
+  useEffect(() => {
+    let active = true;
+    messageService.list()
+      .then((payload) => active && setMessages(payload.data.map((item) => ({
+        ...item,
+        date: item.createdAt,
+        status: item.status === 'READ' ? 'Read' : 'Unread',
+      }))))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [viewMessage, setViewMessage] = useState(null);
 
-  const toggleReadStatus = (id) => {
-    const updated = messages.map((message) =>
-      message.id === id
-        ? { ...message, status: message.status === 'Unread' ? 'Read' : 'Unread' }
-        : message
-    );
-    setMessages(updated);
-    setStoredMessages(updated);
+  const toggleReadStatus = async (id) => {
+    const message = messages.find((item) => item.id === id);
+    if (!message) return;
+    const status = message.status === 'Unread' ? 'READ' : 'UNREAD';
+    try {
+      await messageService.updateStatus(id, status);
+      setMessages((current) => current.map((item) =>
+        item.id === id ? { ...item, status: status === 'READ' ? 'Read' : 'Unread' } : item));
+    } catch (error) { window.alert(error.message); }
   };
 
-  const handleView = (msg) => {
+  const handleView = async (msg) => {
     setViewMessage(msg);
 
     if (msg.status === 'Unread') {
-      const updated = messages.map((message) =>
-        message.id === msg.id
-          ? { ...message, status: 'Read' }
-          : message
-      );
-
-      setMessages(updated);
-      setStoredMessages(updated);
+      try {
+        await messageService.updateStatus(msg.id, 'READ');
+        setMessages((current) => current.map((message) =>
+          message.id === msg.id ? { ...message, status: 'Read' } : message));
+      } catch (error) { window.alert(error.message); }
     }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this message?')) {
-      const updated = messages.filter((message) => message.id !== id);
-
-      setMessages(updated);
-      setStoredMessages(updated);
-
-      if (viewMessage?.id === id) {
-        setViewMessage(null);
-      }
+      try {
+        await messageService.remove(id);
+        setMessages((current) => current.filter((message) => message.id !== id));
+        if (viewMessage?.id === id) setViewMessage(null);
+      } catch (error) { window.alert(error.message); }
     }
   };
 

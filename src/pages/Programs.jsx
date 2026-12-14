@@ -1,13 +1,21 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SectionTitle from '../components/SectionTitle.jsx';
 import ProgramCard from '../components/ProgramCard.jsx';
 import { categories } from '../data/data.js';
-import { getStoredPrograms } from '../utils/storage.js';
+import { programService } from '../services/dataService';
 
 function Programs() {
   const [activeCategory, setActiveCategory] = useState('All');
-  const [programs] = useState(() => getStoredPrograms());
+  const [programs, setPrograms] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    programService.list()
+      .then((payload) => active && setPrograms(payload.data))
+      .catch(() => active && setPrograms([]));
+    return () => { active = false; };
+  }, []);
 
   // Keep only the programs that match the selected category
   const filteredPrograms =

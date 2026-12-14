@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { setAdminLoggedIn } from '../utils/storage';
+import { authService } from '../services/authService';
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -8,13 +8,14 @@ function Login() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (email.trim().toLowerCase() === 'admin@fitzone.com' && password === 'admin123') {
-      setAdminLoggedIn(true);
+    setError('');
+    try {
+      await authService.login(email.trim().toLowerCase(), password);
       navigate('/admin');
-    } else {
-      setError('Invalid email or password.');
+    } catch (loginError) {
+      setError(loginError.message || 'Invalid email or password.');
     }
   };
 

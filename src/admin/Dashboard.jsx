@@ -1,29 +1,30 @@
 
-import {
-  getStoredMembers,
-  getStoredPrograms,
-  getStoredTrainers,
-  getStoredMessages,
-} from '../utils/storage';
+import { useEffect, useState } from 'react';
+import { dashboardService } from '../services/dataService';
 
 function Dashboard() {
   // Load dashboard data during initial state-free rendering.
-  const members = getStoredMembers();
-  const programs = getStoredPrograms();
-  const trainers = getStoredTrainers();
-  const messages = getStoredMessages();
+  const [counts, setCounts] = useState({ members: 0, programs: 0, trainers: 0, messages: 0 });
+  const [recentMembers, setRecentMembers] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([dashboardService.stats(), dashboardService.recentMembers()])
+      .then(([statsPayload, recentPayload]) => {
+        if (!active) return;
+        setCounts({
+          members: statsPayload.data.members,
+          programs: statsPayload.data.programs,
+          trainers: statsPayload.data.trainers,
+          messages: statsPayload.data.messages,
+        });
+        setRecentMembers(recentPayload.data);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Sort members by join date, newest first.
-  const recentMembers = [...members]
-    .sort((a, b) => new Date(b.joinDate || 0) - new Date(a.joinDate || 0))
-    .slice(0, 3);
-
-  const counts = {
-    members: members.length,
-    programs: programs.length,
-    trainers: trainers.length,
-    messages: messages.length,
-  };
 
   return (
     <div>
@@ -67,8 +68,8 @@ function Dashboard() {
             <tbody>
               {recentMembers.map((member) => (
                 <tr key={member.id}>
-                  <td>{member.name}</td>
-                  <td>{member.membership}</td>
+                  <td>{member.fullName || member.name}</td>
+                  <td>{member.membershipName || member.membership || '—'}</td>
                   <td>
                     <span
                       className={`status-badge status-${String(member.status || 'Inactive').toLowerCase()}`}

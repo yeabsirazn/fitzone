@@ -1,7 +1,7 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { isAdminLoggedIn } from '../utils/storage.js';
+import { authService } from '../services/authService';
 
 const links = [
   { to: '/', label: 'Home' },
@@ -14,12 +14,18 @@ const links = [
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Subscribe to route changes so the Navbar rerenders after navigation.
   useLocation();
 
-  // Read the current admin login status.
-  const isAdmin = isAdminLoggedIn();
+  useEffect(() => {
+    let active = true;
+    authService.me()
+      .then(() => active && setIsAdmin(true))
+      .catch(() => active && setIsAdmin(false));
+    return () => { active = false; };
+  }, []);
 
   const toggleMenu = () => setMenuOpen((open) => !open);
   const closeMenu = () => setMenuOpen(false);

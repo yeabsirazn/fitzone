@@ -1,33 +1,48 @@
 
 import { useState } from 'react';
-import { getStoredMembers, setStoredMembers } from '../utils/storage';
+import { useEffect } from 'react';
+import { memberService } from '../services/dataService';
 
 function Members() {
-  const [members, setMembers] = useState(() => getStoredMembers());
+  const [members, setMembers] = useState([]);
+  useEffect(() => {
+    let active = true;
+    memberService.list()
+      .then((payload) => active && setMembers(payload.data.map((member) => ({
+        ...member,
+        name: member.fullName,
+        membership: member.membershipName,
+        joinDate: member.createdAt ? new Date(member.createdAt).toLocaleDateString() : '',
+        status: member.status === 'ACTIVE' ? 'Active' : 'Inactive',
+      }))))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMembership, setFilterMembership] = useState('All');
 
-  const handleStatusChange = (id) => {
-    const updated = members.map((member) => {
-      if (member.id === id) {
-        return {
-          ...member,
-          status: member.status === 'Active' ? 'Inactive' : 'Active',
-        };
-      }
-      return member;
-    });
-
-    setMembers(updated);
-    setStoredMembers(updated);
+  const handleStatusChange = async (id) => {
+    const member = members.find((item) => item.id === id);
+    if (!member) return;
+    const status = member.status === 'Active' ? 'INACTIVE' : 'ACTIVE';
+    try {
+      const payload = await memberService.update(id, { status });
+      setMembers((current) => current.map((item) => item.id === id
+        ? { ...item, status: payload.data.status === 'ACTIVE' ? 'Active' : 'Inactive' }
+        : item));
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this member?')) {
-      const updated = members.filter((member) => member.id !== id);
-
-      setMembers(updated);
-      setStoredMembers(updated);
+      try {
+        await memberService.archive(id);
+        setMembers((current) => current.filter((member) => member.id !== id));
+      } catch (error) {
+        window.alert(error.message);
+      }
     }
   };
 

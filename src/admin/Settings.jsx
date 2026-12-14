@@ -1,9 +1,19 @@
 
 import { useState } from 'react';
-import { getStoredSettings, setStoredSettings } from '../utils/storage';
+import { useEffect } from 'react';
+import { settingsService } from '../services/dataService';
 
 function Settings() {
-  const [settings, setSettings] = useState(() => getStoredSettings());
+  const [settings, setSettings] = useState({
+    gymName: '', phone: '', email: '', address: '', hours: '',
+  });
+  useEffect(() => {
+    let active = true;
+    settingsService.get()
+      .then((payload) => active && setSettings(payload.data))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState({});
 
@@ -12,7 +22,7 @@ function Settings() {
     setErrors((current) => ({ ...current, [e.target.name]: '' }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const trimmed = Object.fromEntries(
       Object.entries(settings).map(([key, value]) => [key, String(value).trim()])
@@ -27,12 +37,13 @@ function Settings() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    if (!setStoredSettings(trimmed)) {
-      setMessage('Unable to save settings. Check browser storage permissions.');
-      return;
+    try {
+      const payload = await settingsService.update(trimmed);
+      setSettings(payload.data);
+      setMessage('Settings saved successfully.');
+    } catch (settingsError) {
+      setMessage(settingsError.message || 'Unable to save settings.');
     }
-    setSettings(trimmed);
-    setMessage('Settings saved successfully.');
 
     setTimeout(() => setMessage(''), 3000);
   };

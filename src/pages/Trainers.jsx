@@ -1,11 +1,23 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import SectionTitle from '../components/SectionTitle.jsx'
 import TrainerCard from '../components/TrainerCard.jsx'
-import { getStoredTrainers } from '../utils/storage.js'
+import { trainerService } from '../services/dataService'
 
 function Trainers() {
-  const [trainers] = useState(() => getStoredTrainers())
+  const [trainers, setTrainers] = useState([])
+
+  useEffect(() => {
+    let active = true
+    trainerService.list()
+      .then((payload) => active && setTrainers(payload.data.map((trainer) => ({
+        ...trainer,
+        name: trainer.fullName,
+        description: trainer.description,
+      }))))
+      .catch(() => active && setTrainers([]))
+    return () => { active = false }
+  }, [])
 
   return (
     <>
