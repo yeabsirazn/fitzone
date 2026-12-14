@@ -12,14 +12,14 @@ function Home() {
 
       {/* Stats */}
       <section className="stats" aria-label="FitZone in numbers">
-        <div className="container stats-grid">
+        <dl className="container stats-grid">
           {stats.map((stat) => (
             <div key={stat.id} className="stat">
-              <p className="stat-number">{stat.number}</p>
-              <p className="stat-label">{stat.label}</p>
+              <dt className="stat-label">{stat.label}</dt>
+              <dd className="stat-number">{stat.number}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
 
       {/* Popular Programs */}

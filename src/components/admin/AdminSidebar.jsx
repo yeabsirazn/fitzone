@@ -13,7 +13,7 @@ function AdminSidebar({ isOpen, closeMenu }) {
     <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
       <div className="admin-sidebar-header">
         <h2>FitZone Admin</h2>
-        <button className="close-btn mobile-only" onClick={closeMenu}>✕</button>
+        <button type="button" className="close-btn mobile-only" onClick={closeMenu} aria-label="Close admin navigation">✕</button>
       </div>
       <nav className="admin-nav">
         <NavLink to="/admin" end onClick={closeMenu}>📊 Dashboard</NavLink>

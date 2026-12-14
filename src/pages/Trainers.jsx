@@ -1,14 +1,12 @@
+
+import { useState } from 'react'
 import SectionTitle from '../components/SectionTitle.jsx'
 import TrainerCard from '../components/TrainerCard.jsx'
-import { useState, useEffect } from 'react'
 import { getStoredTrainers } from '../utils/storage.js'
 
 function Trainers() {
-  const [trainers, setTrainers] = useState([])
+  const [trainers] = useState(() => getStoredTrainers())
 
-  useEffect(() => {
-    setTrainers(getStoredTrainers())
-  }, [])
   return (
     <>
       <section className="page-header">

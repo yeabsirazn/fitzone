@@ -1,61 +1,117 @@
-import { useState, useEffect } from 'react';
+
+import { useState } from 'react';
 import { getStoredTrainers, setStoredTrainers } from '../utils/storage';
 import Modal from '../components/admin/Modal';
 
 function Trainers() {
-  const [trainers, setTrainers] = useState([]);
+  const [trainers, setTrainers] = useState(() => getStoredTrainers());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTrainer, setEditingTrainer] = useState(null);
-  const [formData, setFormData] = useState({ name: '', specialty: '', experience: '', description: '', image: '' });
+  const [formData, setFormData] = useState({
+    name: '',
+    specialty: '',
+    experience: '',
+    description: '',
+    image: '',
+  });
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    setTrainers(getStoredTrainers());
-  }, []);
+  const [errors, setErrors] = useState({});
 
   const openAddModal = () => {
     setEditingTrainer(null);
-    setFormData({ name: '', specialty: '', experience: '', description: '', image: '' });
+    setFormData({
+      name: '',
+      specialty: '',
+      experience: '',
+      description: '',
+      image: '',
+    });
     setIsModalOpen(true);
   };
 
   const openEditModal = (trainer) => {
     setEditingTrainer(trainer);
-    setFormData(trainer);
+    setFormData({ ...trainer });
     setIsModalOpen(true);
   };
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this trainer?')) {
-      const updated = trainers.filter(t => t.id !== id);
+      const updated = trainers.filter((trainer) => trainer.id !== id);
+      if (!setStoredTrainers(updated)) {
+        setMessage('Unable to save changes. Check browser storage permissions.');
+        return;
+      }
       setTrainers(updated);
-      setStoredTrainers(updated);
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const trimmed = {
+      ...formData,
+      name: formData.name.trim(),
+      specialty: formData.specialty.trim(),
+      experience: formData.experience.trim(),
+      description: formData.description.trim(),
+      image: formData.image.trim(),
+    };
+    const nextErrors = {};
+    ['name', 'specialty', 'experience', 'description'].forEach((key) => {
+      if (!trimmed[key]) nextErrors[key] = 'This field is required.';
+    });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     let updated;
+
     if (editingTrainer) {
-      updated = trainers.map(t => t.id === editingTrainer.id ? { ...formData, id: t.id } : t);
+      updated = trainers.map((trainer) =>
+        trainer.id === editingTrainer.id
+          ? { ...trimmed, id: trainer.id }
+          : trainer
+      );
     } else {
-      updated = [...trainers, { ...formData, id: Date.now() }];
+      updated = [...trainers, { ...trimmed, id: crypto.randomUUID() }];
     }
+
     setTrainers(updated);
     setStoredTrainers(updated);
     setIsModalOpen(false);
-    setMessage(editingTrainer ? 'Trainer updated successfully.' : 'Trainer added successfully.');
+
+    setMessage(
+      editingTrainer
+        ? 'Trainer updated successfully.'
+        : 'Trainer added successfully.'
+    );
+
     setTimeout(() => setMessage(''), 3000);
   };
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '20px',
+        }}
+      >
         <h1>Manage Trainers</h1>
-        <button className="btn btn-primary btn-small" onClick={openAddModal}>+ Add Trainer</button>
+        <button
+          className="btn btn-primary btn-small"
+          onClick={openAddModal}
+        >
+          + Add Trainer
+        </button>
       </div>
 
-      {message && <div className="success-message" style={{ marginBottom: '20px' }}>{message}</div>}
+      {message && (
+        <div className="success-message" style={{ marginBottom: '20px' }}>
+          {message}
+        </div>
+      )}
 
       <div className="card admin-table-container">
         <table className="admin-table">
@@ -67,50 +123,113 @@ function Trainers() {
               <th>Actions</th>
             </tr>
           </thead>
+
           <tbody>
-            {trainers.map(trainer => (
+            {trainers.map((trainer) => (
               <tr key={trainer.id}>
                 <td>{trainer.name}</td>
                 <td>{trainer.specialty}</td>
                 <td>{trainer.experience}</td>
                 <td>
-                  <button className="btn-action edit" onClick={() => openEditModal(trainer)}>Edit</button>
-                  <button className="btn-action delete" onClick={() => handleDelete(trainer.id)}>Delete</button>
+                  <button
+                    className="btn-action edit"
+                    onClick={() => openEditModal(trainer)}
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    className="btn-action delete"
+                    onClick={() => handleDelete(trainer.id)}
+                  >
+                    Delete
+                  </button>
                 </td>
               </tr>
             ))}
+
             {trainers.length === 0 && (
               <tr>
-                <td colSpan="4" style={{ textAlign: 'center' }}>No trainers found.</td>
+                <td colSpan="4" style={{ textAlign: 'center' }}>
+                  No trainers found.
+                </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingTrainer ? 'Edit Trainer' : 'Add Trainer'}>
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingTrainer ? 'Edit Trainer' : 'Add Trainer'}
+      >
         <form onSubmit={handleSubmit} className="admin-form">
+          {Object.keys(errors).length > 0 && (
+            <p className="error" role="alert">Please correct the highlighted required fields.</p>
+          )}
           <div className="form-group">
             <label>Name</label>
-            <input type="text" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} required />
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
+              required
+            />
           </div>
+
           <div className="form-group">
             <label>Specialty</label>
-            <input type="text" value={formData.specialty} onChange={(e) => setFormData({...formData, specialty: e.target.value})} required />
+            <input
+              type="text"
+              value={formData.specialty}
+              onChange={(e) =>
+                setFormData({ ...formData, specialty: e.target.value })
+              }
+              required
+            />
           </div>
+
           <div className="form-group">
             <label>Experience</label>
-            <input type="text" value={formData.experience} onChange={(e) => setFormData({...formData, experience: e.target.value})} required />
+            <input
+              type="text"
+              value={formData.experience}
+              onChange={(e) =>
+                setFormData({ ...formData, experience: e.target.value })
+              }
+              required
+            />
           </div>
+
           <div className="form-group">
             <label>Description</label>
-            <textarea value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} required />
+            <textarea
+              value={formData.description}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
+              required
+            />
           </div>
+
           <div className="form-group">
             <label>Image URL</label>
-            <input type="text" value={formData.image} onChange={(e) => setFormData({...formData, image: e.target.value})} required />
+            <input
+              type="text"
+              value={formData.image}
+              onChange={(e) =>
+                setFormData({ ...formData, image: e.target.value })
+              }
+              required
+            />
           </div>
-          <button type="submit" className="btn btn-primary">{editingTrainer ? 'Save Changes' : 'Add Trainer'}</button>
+
+          <button type="submit" className="btn btn-primary">
+            {editingTrainer ? 'Save Changes' : 'Add Trainer'}
+          </button>
         </form>
       </Modal>
     </div>

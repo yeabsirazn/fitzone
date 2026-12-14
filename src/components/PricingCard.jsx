@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 
 // Displays one pricing plan. Props: plan (object from data.js)
 function PricingCard({ plan }) {
+  if (!plan) return null
+  const features = Array.isArray(plan.features) ? plan.features.filter(Boolean) : []
   return (
     // Add the "popular" class to highlight the most popular plan
     <article className={plan.popular ? 'card pricing-card popular' : 'card pricing-card'}>
@@ -14,7 +16,7 @@ function PricingCard({ plan }) {
       </p>
 
       <ul className="pricing-features">
-        {plan.features.map((feature) => (
+        {features.map((feature) => (
           <li key={feature}>✔ {feature}</li>
         ))}
       </ul>

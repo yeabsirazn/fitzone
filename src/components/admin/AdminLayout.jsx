@@ -13,7 +13,13 @@ function AdminLayout() {
       <AdminSidebar isOpen={sidebarOpen} closeMenu={closeSidebar} />
       <div className="admin-main">
         <header className="admin-header">
-          <button className="hamburger admin-hamburger" onClick={toggleSidebar}>
+          <button
+            type="button"
+            className="hamburger admin-hamburger"
+            onClick={toggleSidebar}
+            aria-label="Open admin navigation"
+            aria-expanded={sidebarOpen}
+          >
             <span></span>
             <span></span>
             <span></span>

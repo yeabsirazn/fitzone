@@ -97,6 +97,7 @@ export const programs = [
   },
 ]
 
+
 export const features = [
   {
     id: 1,
@@ -119,8 +120,20 @@ export const features = [
   {
     id: 4,
     icon: '🤝',
-    title: 'Friendly Community',
-    description: 'A welcoming place where members support each other.',
+    title: 'Respect',
+    description: 'Everyone is welcome, whatever their level.',
+  },
+  {
+    id: 5,
+    icon: '🎯',
+    title: 'Results',
+    description: 'Clear goals, honest progress, real change.',
+  },
+  {
+    id: 6,
+    icon: '🌱',
+    title: 'Growth',
+    description: 'Stronger bodies and stronger minds.',
   },
 ]
 

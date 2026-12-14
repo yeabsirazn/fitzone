@@ -280,9 +280,10 @@ textarea:focus-visible {
 }
 
 /* ---------- 5. Hero ---------- */
+
 .hero {
   position: relative;
-  min-height: calc(100vh - 76px);
+  min-height: max(620px, calc(100vh - 76px));
   display: flex;
   align-items: center;
   color: var(--white);
@@ -297,6 +298,7 @@ textarea:focus-visible {
   height: 100%;
   object-fit: cover;
   object-position: center 30%;
+  transform: scale(1.02);
 }
 
 .hero-overlay {
@@ -307,6 +309,8 @@ textarea:focus-visible {
 
 .hero-content {
   position: relative;
+  z-index: 1;
+  width: 100%;
   padding-top: 80px;
   padding-bottom: 80px;
 }
@@ -477,6 +481,15 @@ textarea:focus-visible {
 .program-card {
   display: flex;
   flex-direction: column;
+}
+
+.program-card .card-body {
+  flex: 1;
+}
+
+.program-card .card-body > .btn {
+  margin-top: auto;
+  align-self: flex-start;
 }
 
 .program-meta {
@@ -956,6 +969,39 @@ textarea:focus-visible {
   animation: fadeIn 0.4s ease;
 }
 
+.not-found {
+  min-height: calc(100vh - 76px);
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.not-found h1 {
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  margin-bottom: 12px;
+}
+
+.not-found p:not(.eyebrow) {
+  color: var(--text-muted);
+  margin-bottom: 28px;
+}
+
+.demo-auth-note {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: -8px 0 12px;
+}
+
+.btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+.modal-open {
+  overflow: hidden;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -1380,5 +1426,58 @@ textarea:focus-visible {
   .mobile-only {
     display: block;
     color: var(--white);
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-content {
+    padding: 20px 14px;
+  }
+
+  .admin-header {
+    padding: 0 12px;
+  }
+
+  .admin-header h2 {
+    font-size: 1rem;
+  }
+
+  .admin-profile {
+    display: none;
+  }
+
+  .admin-filters {
+    flex-direction: column;
+  }
+
+  .admin-search,
+  .admin-select {
+    width: 100%;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 10px 8px;
+    white-space: nowrap;
+  }
+
+  .admin-table-container {
+    margin-left: -14px;
+    margin-right: -14px;
+    width: calc(100% + 28px);
+  }
+
+  .modal-content {
+    width: calc(100% - 24px);
+    max-height: calc(100vh - 24px);
+  }
+
+  .modal-header,
+  .modal-body {
+    padding: 16px;
+  }
+
+  .btn-action {
+    min-height: 36px;
   }
 }

@@ -1,37 +1,51 @@
-import { useState, useEffect } from 'react';
+
+import { useState } from 'react';
 import { getStoredMembers, setStoredMembers } from '../utils/storage';
 
 function Members() {
-  const [members, setMembers] = useState([]);
+  const [members, setMembers] = useState(() => getStoredMembers());
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMembership, setFilterMembership] = useState('All');
 
-  useEffect(() => {
-    setMembers(getStoredMembers());
-  }, []);
-
   const handleStatusChange = (id) => {
-    const updated = members.map(m => {
-      if (m.id === id) {
-        return { ...m, status: m.status === 'Active' ? 'Inactive' : 'Active' };
+    const updated = members.map((member) => {
+      if (member.id === id) {
+        return {
+          ...member,
+          status: member.status === 'Active' ? 'Inactive' : 'Active',
+        };
       }
-      return m;
+      return member;
     });
+
     setMembers(updated);
     setStoredMembers(updated);
   };
 
   const handleDelete = (id) => {
     if (window.confirm('Are you sure you want to delete this member?')) {
-      const updated = members.filter(m => m.id !== id);
+      const updated = members.filter((member) => member.id !== id);
+
       setMembers(updated);
       setStoredMembers(updated);
     }
   };
 
-  const filteredMembers = members.filter(m => {
-    const matchesSearch = m.name.toLowerCase().includes(searchTerm.toLowerCase()) || m.email.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filterMembership === 'All' || m.membership === filterMembership;
+  const filteredMembers = members.filter((member) => {
+    const search = searchTerm.trim().toLowerCase();
+    const name = String(member.name || '').toLowerCase();
+    const email = String(member.email || '').toLowerCase();
+    const phone = String(member.phone || '').toLowerCase();
+
+    const matchesSearch =
+      name.includes(search) ||
+      email.includes(search) ||
+      phone.includes(search);
+
+    const matchesFilter =
+      filterMembership === 'All' ||
+      member.membership === filterMembership;
+
     return matchesSearch && matchesFilter;
   });
 
@@ -40,14 +54,21 @@ function Members() {
       <h1 style={{ marginBottom: '20px' }}>Manage Members</h1>
 
       <div className="admin-filters">
-        <input 
-          type="text" 
-          placeholder="Search by name or email..." 
+        <input
+          type="text"
+          placeholder="Search by name or email..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="admin-search"
+          aria-label="Search members by name or email"
         />
-        <select value={filterMembership} onChange={(e) => setFilterMembership(e.target.value)} className="admin-select">
+
+        <select
+          value={filterMembership}
+          onChange={(e) => setFilterMembership(e.target.value)}
+          className="admin-select"
+          aria-label="Filter members by membership"
+        >
           <option value="All">All Memberships</option>
           <option value="Basic">Basic</option>
           <option value="Standard">Standard</option>
@@ -68,28 +89,48 @@ function Members() {
               <th>Actions</th>
             </tr>
           </thead>
+
           <tbody>
-            {filteredMembers.map(member => (
+            {filteredMembers.map((member) => (
               <tr key={member.id}>
                 <td>{member.name}</td>
                 <td>{member.email}</td>
                 <td>{member.phone}</td>
                 <td>{member.membership}</td>
+
                 <td>
-                  <span className={`status-badge status-${member.status.toLowerCase()}`}>
+                  <span
+                    className={`status-badge status-${String(member.status || 'Inactive').toLowerCase()}`}
+                  >
                     {member.status}
                   </span>
                 </td>
+
                 <td>{member.joinDate}</td>
+
                 <td>
-                  <button className="btn-action toggle" onClick={() => handleStatusChange(member.id)}>Toggle Status</button>
-                  <button className="btn-action delete" onClick={() => handleDelete(member.id)}>Delete</button>
+                  <button
+                    className="btn-action toggle"
+                    onClick={() => handleStatusChange(member.id)}
+                  >
+                    Toggle Status
+                  </button>
+
+                  <button
+                    className="btn-action delete"
+                    onClick={() => handleDelete(member.id)}
+                  >
+                    Delete
+                  </button>
                 </td>
               </tr>
             ))}
+
             {filteredMembers.length === 0 && (
               <tr>
-                <td colSpan="7" style={{ textAlign: 'center' }}>No members found.</td>
+                <td colSpan="7" style={{ textAlign: 'center' }}>
+                  No members found.
+                </td>
               </tr>
             )}
           </tbody>

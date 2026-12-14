@@ -10,7 +10,7 @@ function Login() {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (email === 'admin@fitzone.com' && password === 'admin123') {
+    if (email.trim().toLowerCase() === 'admin@fitzone.com' && password === 'admin123') {
       setAdminLoggedIn(true);
       navigate('/admin');
     } else {
@@ -24,6 +24,9 @@ function Login() {
         <h2>Admin Login</h2>
         <p>Enter your credentials to access the dashboard.</p>
         {error && <p className="error" style={{ marginBottom: '15px' }}>{error}</p>}
+        <p className="demo-auth-note">
+          Demo only: this local account is not production authentication.
+        </p>
         <form onSubmit={handleLogin}>
           <div className="form-group" style={{ marginBottom: '15px' }}>
             <label htmlFor="email">Email</label>
@@ -32,6 +35,7 @@ function Login() {
               id="email" 
               value={email} 
               onChange={(e) => setEmail(e.target.value)} 
+              autoComplete="username"
               required 
             />
           </div>
@@ -42,6 +46,7 @@ function Login() {
               id="password" 
               value={password} 
               onChange={(e) => setPassword(e.target.value)} 
+              autoComplete="current-password"
               required 
             />
           </div>

@@ -19,6 +19,7 @@ import AdminTrainers from './admin/Trainers.jsx'
 import AdminMembers from './admin/Members.jsx'
 import AdminMessages from './admin/Messages.jsx'
 import AdminSettings from './admin/Settings.jsx'
+import NotFound from './pages/NotFound.jsx'
 
 // Wrapper for public pages to include Navbar and Footer
 function PublicLayout({ children }) {
@@ -61,8 +62,7 @@ function App() {
       <Route path="/pricing" element={<PublicLayout><Pricing /></PublicLayout>} />
       <Route path="/about" element={<PublicLayout><About /></PublicLayout>} />
       <Route path="/contact" element={<PublicLayout><Contact /></PublicLayout>} />
-      {/* Any unknown URL falls back to the Home page */}
-      <Route path="*" element={<PublicLayout><Home /></PublicLayout>} />
+      <Route path="*" element={<PublicLayout><NotFound /></PublicLayout>} />
     </Routes>
   )
 }

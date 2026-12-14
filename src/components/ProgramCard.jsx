@@ -1,28 +1,53 @@
+
 import { Link } from 'react-router-dom'
 
-// Displays one program.
-// Props:
-//   program    - object from data.js
-//   buttonText - text on the button (default "Learn More")
-//   buttonLink - where the button goes (default "/programs")
-function ProgramCard({ program, buttonText = 'Learn More', buttonLink = '/programs' }) {
+function ProgramCard({
+  program,
+  buttonText = 'Learn More',
+  buttonLink = '/programs',
+}) {
+  if (!program) return null
+  const name = String(program.name || 'Fitness Program')
+  const description = String(program.description || 'Explore this fitness program.')
+  const image = program.image || '/images/hero_gym.jpg'
+
   return (
     <article className="card program-card">
       <div className="card-image">
-        <img src={program.image} alt={`${program.name} at FitZone`} loading="lazy" />
-        {/* Only show the category badge if the program has one */}
-        {program.category && <span className="badge">{program.category}</span>}
+        <img
+          src={image}
+          alt={`${name} fitness program`}
+          loading="lazy"
+          onError={(event) => {
+            event.currentTarget.onerror = null
+            event.currentTarget.src = '/images/hero_gym.jpg'
+          }}
+        />
+
+        {program.category && (
+          <span className="badge">{program.category}</span>
+        )}
       </div>
 
       <div className="card-body">
-        <h3>{program.name}</h3>
-        <p>{program.description}</p>
+        <h3>{name}</h3>
+        <p>{description}</p>
 
-        {/* Level and duration are only shown on the Programs page */}
-        {program.level && (
+        {(program.level || program.duration) && (
           <ul className="program-meta">
-            <li>📊 {program.level}</li>
-            <li>⏱️ {program.duration}</li>
+            {program.level && (
+              <li>
+                <span aria-hidden="true">📊 </span>
+                {program.level}
+              </li>
+            )}
+
+            {program.duration && (
+              <li>
+                <span aria-hidden="true">⏱️ </span>
+                {program.duration}
+              </li>
+            )}
           </ul>
         )}
 

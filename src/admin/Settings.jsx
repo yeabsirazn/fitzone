@@ -1,60 +1,124 @@
-import { useState, useEffect } from 'react';
+
+import { useState } from 'react';
 import { getStoredSettings, setStoredSettings } from '../utils/storage';
 
 function Settings() {
-  const [settings, setSettings] = useState({
-    gymName: '',
-    phone: '',
-    email: '',
-    address: '',
-    hours: ''
-  });
+  const [settings, setSettings] = useState(() => getStoredSettings());
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    setSettings(getStoredSettings());
-  }, []);
+  const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
     setSettings({ ...settings, [e.target.name]: e.target.value });
+    setErrors((current) => ({ ...current, [e.target.name]: '' }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setStoredSettings(settings);
+    const trimmed = Object.fromEntries(
+      Object.entries(settings).map(([key, value]) => [key, String(value).trim()])
+    );
+    const nextErrors = {};
+    ['gymName', 'phone', 'email', 'address', 'hours'].forEach((key) => {
+      if (!trimmed[key]) nextErrors[key] = 'This field is required.';
+    });
+    if (trimmed.email && !/^\S+@\S+\.\S+$/.test(trimmed.email)) {
+      nextErrors.email = 'Enter a valid email address.';
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    if (!setStoredSettings(trimmed)) {
+      setMessage('Unable to save settings. Check browser storage permissions.');
+      return;
+    }
+    setSettings(trimmed);
     setMessage('Settings saved successfully.');
+
     setTimeout(() => setMessage(''), 3000);
   };
 
   return (
     <div>
       <h1 style={{ marginBottom: '20px' }}>Site Settings</h1>
-      
-      {message && <div className="success-message" style={{ marginBottom: '20px' }}>{message}</div>}
+
+      {message && (
+        <div className="success-message" style={{ marginBottom: '20px' }}>
+          {message}
+        </div>
+      )}
 
       <div className="card" style={{ padding: '30px', maxWidth: '600px' }}>
         <form onSubmit={handleSubmit} className="admin-form">
+          {Object.keys(errors).length > 0 && (
+            <p className="error" role="alert">Please correct the highlighted fields.</p>
+          )}
           <div className="form-group">
-            <label>Gym Name</label>
-            <input type="text" name="gymName" value={settings.gymName} onChange={handleChange} required />
+            <label htmlFor="gymName">Gym Name</label>
+            <input
+              type="text"
+              id="gymName"
+              name="gymName"
+              value={settings.gymName}
+              onChange={handleChange}
+              required
+            />
           </div>
+
           <div className="form-group">
-            <label>Phone Number</label>
-            <input type="text" name="phone" value={settings.phone} onChange={handleChange} required />
+            <label htmlFor="phone">Phone Number</label>
+            <input
+              type="text"
+              id="phone"
+              name="phone"
+              value={settings.phone}
+              onChange={handleChange}
+              required
+            />
           </div>
+
           <div className="form-group">
-            <label>Email Address</label>
-            <input type="email" name="email" value={settings.email} onChange={handleChange} required />
+            <label htmlFor="email">Email Address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={settings.email}
+              onChange={handleChange}
+              required
+            />
           </div>
+
           <div className="form-group">
-            <label>Address</label>
-            <input type="text" name="address" value={settings.address} onChange={handleChange} required />
+            <label htmlFor="address">Address</label>
+            <input
+              type="text"
+              id="address"
+              name="address"
+              value={settings.address}
+              onChange={handleChange}
+              required
+            />
           </div>
+
           <div className="form-group">
-            <label>Opening Hours</label>
-            <input type="text" name="hours" value={settings.hours} onChange={handleChange} required />
+            <label htmlFor="hours">Opening Hours</label>
+            <input
+              type="text"
+              id="hours"
+              name="hours"
+              value={settings.hours}
+              onChange={handleChange}
+              required
+            />
           </div>
-          <button type="submit" className="btn btn-primary" style={{ marginTop: '10px' }}>Save Settings</button>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            style={{ marginTop: '10px' }}
+          >
+            Save Settings
+          </button>
         </form>
       </div>
     </div>
